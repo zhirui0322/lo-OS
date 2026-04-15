@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>lo-OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Klee';src:local('Klee One'),local('LXGW WenKai');font-display:swap}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --parchment:#f6f1e7;--parchment2:#ede5d5;--ink:#3b3229;--ink2:#6b5e4f;--ink3:#9e8e7a;
+  --sage:#7a9e7e;--sage-bg:#e8f0e4;--rust:#c4735b;--rust-bg:#f5e4dc;
+  --sky:#6b8db5;--sky-bg:#dfe9f2;--plum:#8b6e8a;--plum-bg:#ede3ec;
+  --amber:#c49a3c;--amber-bg:#f5ecd3;--shadow:rgba(59,50,41,0.08);
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--parchment);color:var(--ink);
+  font-family:'Klee','ZCOOL XiaoWei','Noto Serif SC',serif;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+}
+/* paper texture overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+#app{max-width:430px;height:100%;margin:0 auto;position:relative;display:flex;flex-direction:column;overflow:hidden}
+
+/* ====== Pages ====== */
+.page{display:none;flex:1;overflow:hidden;flex-direction:column}.page.active{display:flex}
+
+/* ====== Map Page ====== */
+#map-header{
+  padding:14px 20px 8px;display:flex;justify-content:space-between;align-items:baseline;flex-shrink:0;
+}
+#map-loc{display:flex;align-items:center;gap:8px}
+#map-loc-dot{width:7px;height:7px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(122,158,126,0.25);animation:pulse 2.5s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(122,158,126,0.25)}50%{box-shadow:0 0 0 7px rgba(122,158,126,0.08)}}
+#map-loc-name{font-size:15px;font-weight:600;letter-spacing:0.5px}
+#map-time{font-size:13px;color:var(--ink3);font-weight:400}
+#map-wrap{
+  flex:1;margin:0 14px 10px;border-radius:18px;overflow:hidden;position:relative;
+  background:#e2ddd0;border:1.5px solid rgba(59,50,41,0.1);
+  box-shadow:0 2px 12px var(--shadow),inset 0 1px 0 rgba(255,255,255,0.5);
+}
+#map-canvas{width:100%;height:100%;display:block}
+#map-add{
+  position:absolute;bottom:12px;right:12px;padding:7px 14px;
+  background:rgba(246,241,231,0.92);border:1.5px solid rgba(122,158,126,0.4);border-radius:20px;
+  color:var(--sage);font:600 12px/1 'Klee','Noto Serif SC',serif;cursor:pointer;
+  backdrop-filter:blur(6px);transition:all .2s;box-shadow:0 2px 8px rgba(0,0,0,0.06);
+}
+#map-add:hover{background:var(--sage-bg);border-color:var(--sage)}
+
+/* ====== Memory Page ====== */
+.pg-title{
+  padding:20px 20px 4px;font-size:20px;font-weight:700;letter-spacing:1px;
+  color:var(--ink);flex-shrink:0;
+}
+.pg-title::after{
+  content:'';display:block;width:24px;height:2px;background:var(--sage);margin-top:6px;border-radius:1px;
+}
+#mem-scroll{flex:1;overflow-y:auto;padding:12px 16px 80px;display:flex;flex-direction:column;gap:14px}
+
+.mblk{
+  background:rgba(255,255,255,0.55);border-radius:14px;overflow:hidden;
+  border:1px solid rgba(59,50,41,0.06);box-shadow:0 1px 4px var(--shadow);
+}
+.mblk-head{
+  display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;
+  border-bottom:1px solid rgba(59,50,41,0.04);
+}
+.mblk-ico{font-size:15px}.mblk-tl{font-size:13px;font-weight:600;color:var(--ink2);flex:1}
+.mblk-badge{font-size:10px;color:var(--ink3);background:var(--parchment2);padding:1px 7px;border-radius:8px}
+.mblk-body{padding:6px 12px 10px;display:flex;flex-direction:column;gap:5px}
+
+/* events */
+.ev{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.ev-t{width:38px;font-size:10.5px;color:var(--ink3);text-align:right;flex-shrink:0;padding-top:2px;font-weight:400}
+.ev-d{width:5px;height:5px;border-radius:50%;margin-top:6px;flex-shrink:0}
+.ev-b{flex:1}
+.ev-tl{font-size:12px;color:var(--ink);line-height:1.4}
+.ev-sub{font-size:10px;color:var(--ink3);margin-top:1px}
+.ev-tag{display:inline-block;padding:0 5px;border-radius:4px;font-size:8.5px;margin-top:2px;font-weight:600;letter-spacing:0.3px}
+.t-sen{background:var(--sage-bg);color:var(--sage)}.t-inf{background:var(--amber-bg);color:var(--amber)}
+.t-usr{background:var(--sky-bg);color:var(--sky)}.t-fail{background:var(--rust-bg);color:var(--rust)}
+.ev-c{flex-shrink:0;font-size:9px;padding:1px 5px;border-radius:5px;font-weight:600}
+.c-h{background:var(--sage-bg);color:var(--sage)}.c-m{background:var(--amber-bg);color:var(--amber)}
+.c-l{background:var(--rust-bg);color:var(--rust)}.c-u{background:var(--parchment2);color:var(--ink3)}
+
+/* places */
+.plc{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;transition:background .15s}
+.plc:hover{background:rgba(122,158,126,0.06)}
+.plc-ico{font-size:18px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--parchment2);border-radius:10px}
+.plc-info{flex:1}.plc-nm{font-size:12.5px;font-weight:600;color:var(--ink)}
+.plc-dt{font-size:10px;color:var(--ink3);margin-top:1px}
+.plc-vis{font-size:9.5px;color:var(--ink3);text-align:right}
+
+/* social */
+.soc{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px}
+.soc-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px}
+.soc-info{flex:1}.soc-nm{font-size:12.5px;font-weight:600}
+.soc-dt{font-size:10px;color:var(--ink3);margin-top:1px;line-height:1.3}
+.soc-tag{font-size:9px;padding:2px 7px;border-radius:6px}
+
+/* goals */
+.goal{padding:7px 8px;border-radius:10px}
+.goal-tl{font-size:12px;font-weight:600;color:var(--ink)}
+.goal-dt{font-size:10px;color:var(--ink3);margin-top:1px}
+.goal-bar-wrap{margin-top:6px;height:4px;background:var(--parchment2);border-radius:2px;overflow:hidden}
+.goal-bar{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* habits */
+.hab{padding:5px 8px;display:flex;align-items:center;gap:8px}
+.hab-txt{flex:1;font-size:11.5px;color:var(--ink2)}.hab-src{font-size:9px;color:var(--ink3)}
+
+/* inference */
+.inf-r{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px dashed rgba(59,50,41,0.06)}
+.inf-r:last-of-type{border-bottom:none}
+.inf-ico{font-size:13px;width:18px;text-align:center}.inf-lb{font-size:10px;color:var(--ink3);width:28px}
+.inf-val{flex:1;font-size:11px;color:var(--ink2)}.inf-c{font-size:9px;padding:1px 5px;border-radius:4px;font-weight:600}
+.inf-reason{margin-top:8px;padding:8px 10px;background:var(--sky-bg);border-radius:8px;font-size:10px;color:var(--sky);line-height:1.5}
+
+/* ====== Companion (always floating) ====== */
+#comp{
+  position:fixed;bottom:66px;
+  right:max(calc((100vw - 430px)/2 + 14px),14px);
+  z-index:100;display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+}
+#comp-av{
+  width:56px;height:56px;border-radius:50%;cursor:pointer;position:relative;
+  background:radial-gradient(circle at 38% 32%,#fce8c8,#e0b88a);
+  box-shadow:0 3px 16px rgba(59,50,41,0.2),0 0 0 2.5px var(--parchment),0 0 0 4px rgba(122,158,126,0.3);
+  transition:transform .2s;
+}
+#comp-av:hover{transform:scale(1.07)}
+#comp-av:active{transform:scale(0.95)}
+
+/* SVG face drawn inside */
+#comp-face{position:absolute;inset:0}
+#comp-face::before{
+  content:'';position:absolute;top:17px;left:14px;
+  width:7px;height:7px;background:var(--ink);border-radius:50%;
+  box-shadow:18px 1px 0 var(--ink);
+}
+#comp-face::after{
+  content:'';position:absolute;top:29px;left:50%;transform:translateX(-50%);
+  width:12px;height:6px;border-bottom:2.5px solid #a07050;border-radius:0 0 50% 50%;
+}
+/* blush marks */
+#comp-blush-l,#comp-blush-r{
+  position:absolute;width:8px;height:4px;border-radius:50%;background:rgba(200,120,100,0.2);top:26px;
+}
+#comp-blush-l{left:9px}#comp-blush-r{right:9px}
+
+#comp-status{
+  position:absolute;bottom:1px;right:1px;width:11px;height:11px;border-radius:50%;
+  background:var(--sage);border:2.5px solid var(--parchment);
+}
+#comp-label{
+  position:fixed;bottom:126px;right:max(calc((100vw - 430px)/2 + 8px),8px);
+  font-size:10px;color:var(--ink3);
+  background:rgba(246,241,231,0.9);padding:3px 10px;border-radius:10px;z-index:99;
+  pointer-events:none;backdrop-filter:blur(4px);border:1px solid rgba(59,50,41,0.06);
+  box-shadow:0 1px 4px var(--shadow);
+}
+
+/* Bubble */
+#comp-bub{
+  width:280px;padding:14px 16px;position:relative;
+  background:rgba(246,241,231,0.96);border:1.5px solid rgba(122,158,126,0.2);
+  border-radius:16px 16px 4px 16px;
+  box-shadow:0 4px 24px rgba(59,50,41,0.12),0 1px 0 rgba(255,255,255,0.6) inset;
+  animation:bub .35s cubic-bezier(.34,1.56,.64,1);backdrop-filter:blur(8px);
+}
+#comp-bub.hidden{display:none}
+@keyframes bub{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+#bub-x{position:absolute;top:8px;right:10px;color:var(--ink3);font-size:13px;cursor:pointer;padding:2px 4px;font-family:sans-serif}
+#bub-txt{font-size:13px;color:var(--ink);line-height:1.7;white-space:pre-line;padding-right:14px}
+#bub-reason{
+  margin-top:8px;padding:6px 10px;background:var(--sky-bg);border-radius:8px;
+  font-size:10px;color:var(--sky);line-height:1.5;font-family:-apple-system,'PingFang SC',sans-serif;
+}
+#bub-reason:empty{display:none}
+#bub-replies{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rpl{
+  padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;
+  border:1.5px solid rgba(59,50,41,0.1);background:rgba(255,255,255,0.6);color:var(--ink2);
+  font-family:'Klee','Noto Serif SC',serif;transition:all .15s;
+}
+.rpl:hover{background:rgba(255,255,255,0.9);border-color:rgba(59,50,41,0.15)}
+.rpl.primary{background:var(--sage-bg);border-color:rgba(122,158,126,0.35);color:#4a7a50}
+.rpl.warn{background:var(--amber-bg);border-color:rgba(196,154,60,0.3);color:#8a6e20}
+.rpl.danger{background:var(--rust-bg);border-color:rgba(196,115,91,0.3);color:#9a4a30}
+
+/* Mini chat */
+#comp-chat{
+  width:280px;max-height:260px;overflow:hidden;
+  background:rgba(246,241,231,0.96);border:1.5px solid rgba(59,50,41,0.08);border-radius:16px;
+  box-shadow:0 4px 24px rgba(59,50,41,0.12);display:flex;flex-direction:column;
+  backdrop-filter:blur(8px);
+}
+#comp-chat.hidden{display:none}
+#cc-msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-height:200px}
+.ccm{font-size:12px;line-height:1.55;padding:8px 12px;border-radius:14px;max-width:82%;animation:fi .2s}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ccm.c{background:rgba(232,240,228,0.7);color:var(--ink);align-self:flex-start;border-radius:4px 14px 14px 14px}
+.ccm.u{background:var(--sky-bg);color:#3a5a7a;align-self:flex-end;border-radius:14px 4px 14px 14px}
+#cc-inp-row{display:flex;gap:6px;padding:8px 10px;border-top:1px solid rgba(59,50,41,0.06)}
+#cc-inp{
+  flex:1;padding:7px 12px;background:rgba(255,255,255,0.5);border:1px solid rgba(59,50,41,0.08);
+  border-radius:18px;color:var(--ink);font:12px/1.4 'Klee','Noto Serif SC',serif;outline:none;
+}
+#cc-inp::placeholder{color:var(--ink3)}
+#cc-inp:focus{border-color:var(--sage);background:rgba(255,255,255,0.7)}
+#cc-send{
+  width:30px;height:30px;background:var(--sage-bg);border:1.5px solid rgba(122,158,126,0.3);
+  border-radius:50%;color:var(--sage);font-size:13px;cursor:pointer;transition:all .15s;
+}
+#cc-send:hover{background:var(--sage);color:white}
+
+/* ====== Bottom Nav ====== */
+#bnav{
+  display:flex;height:54px;flex-shrink:0;z-index:50;
+  background:rgba(246,241,231,0.95);backdrop-filter:blur(8px);
+  border-top:1px solid rgba(59,50,41,0.06);
+}
+.nv{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;cursor:pointer;color:var(--ink3);transition:color .15s;
+}
+.nv.on{color:var(--sage)}
+.nv-ico{font-size:18px}.nv-lb{font-size:10px;letter-spacing:0.5px}
+
+/* ====== Mock Panel ====== */
+#mk{position:fixed;top:10px;right:max(calc((100vw - 430px)/2 + 10px),10px);z-index:200}
+#mk-btn{
+  width:28px;height:28px;background:rgba(246,241,231,0.8);border:1px solid rgba(59,50,41,0.1);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;
+  box-shadow:0 1px 4px var(--shadow);
+}
+#mk-menu{
+  position:absolute;top:34px;right:0;width:180px;padding:8px;
+  background:rgba(246,241,231,0.97);border:1.5px solid rgba(59,50,41,0.08);border-radius:14px;
+  box-shadow:0 4px 20px rgba(59,50,41,0.12);display:flex;flex-direction:column;gap:2px;
+  backdrop-filter:blur(8px);
+}
+#mk-menu.hidden{display:none}
+.mk-tl{font-size:9px;color:var(--ink3);letter-spacing:1px;padding:0 4px 4px}
+#mk-menu button{
+  padding:7px 10px;background:transparent;border:1px solid transparent;border-radius:8px;
+  color:var(--ink2);font:11.5px/1 'Klee','Noto Serif SC',serif;cursor:pointer;text-align:left;transition:all .15s;
+}
+#mk-menu button:hover{background:var(--sage-bg);border-color:rgba(122,158,126,0.15);color:var(--ink)}
+
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:rgba(59,50,41,0.1);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ====== Map ====== -->
+  <div id="page-map" class="page active">
+    <div id="map-header">
+      <div id="map-loc"><div id="map-loc-dot"></div><span id="map-loc-name">宿舍 5 栋</span></div>
+      <div id="map-time">10:30</div>
+    </div>
+    <div id="map-wrap"><canvas id="map-canvas"></canvas><button id="map-add" onclick="app.addPlace()">+ 标记地点</button></div>
+  </div>
+
+  <!-- ====== Memory ====== -->
+  <div id="page-memory" class="page">
+    <div class="pg-title">记忆</div>
+    <div id="mem-scroll">
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">📋</span><span class="mblk-tl">今日事件</span><span class="mblk-badge" id="ev-ct">0</span></div><div class="mblk-body" id="ev-ls"></div></div>
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">📍</span><span class="mblk-tl">地点</span><span class="mblk-badge" id="pl-ct">0</span></div><div class="mblk-body" id="pl-ls"></div></div>
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">👥</span><span class="mblk-tl">社交</span></div><div class="mblk-body" id="so-ls"></div></div>
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">🎯</span><span class="mblk-tl">目标 & 承诺</span></div><div class="mblk-body" id="go-ls"></div></div>
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">💡</span><span class="mblk-tl">偏好 & 习惯</span></div><div class="mblk-body" id="ha-ls"></div></div>
+      <div class="mblk"><div class="mblk-head"><span class="mblk-ico">🧠</span><span class="mblk-tl">当前推断</span></div><div class="mblk-body" id="in-ls"></div></div>
+    </div>
+  </div>
+
+  <!-- ====== Companion ====== -->
+  <div id="comp">
+    <div id="comp-bub" class="hidden">
+      <div id="bub-x" onclick="app.dismissBubble()">✕</div>
+      <div id="bub-txt"></div><div id="bub-reason"></div><div id="bub-replies"></div>
+    </div>
+    <div id="comp-chat" class="hidden">
+      <div id="cc-msgs"></div>
+      <div id="cc-inp-row"><input id="cc-inp" placeholder="说点什么..." onkeydown="if(event.key==='Enter')app.sendChat()"><button id="cc-send" onclick="app.sendChat()">↑</button></div>
+    </div>
+    <div id="comp-av" onclick="app.toggleChat()">
+      <div id="comp-face"></div><div id="comp-blush-l"></div><div id="comp-blush-r"></div><div id="comp-status"></div>
+    </div>
+  </div>
+  <div id="comp-label">悠闲地喝茶 ☕</div>
+
+  <!-- ====== Nav ====== -->
+  <div id="bnav">
+    <div class="nv on" data-p="map" onclick="app.pg('map')"><div class="nv-ico">🗺</div><div class="nv-lb">地图</div></div>
+    <div class="nv" data-p="memory" onclick="app.pg('memory')"><div class="nv-ico">🧠</div><div class="nv-lb">记忆</div></div>
+  </div>
+
+  <!-- Mock -->
+  <div id="mk">
+    <div id="mk-btn" onclick="document.getElementById('mk-menu').classList.toggle('hidden')">⚙</div>
+    <div id="mk-menu" class="hidden">
+      <div class="mk-tl">场景切换</div>
+      <button onclick="app.load('morning-rush')">早上 · 赶去上课</button>
+      <button onclick="app.load('class-boring')">上课 · 划水中</button>
+      <button onclick="app.load('dorm-coding')">宿舍 · 写代码</button>
+      <button onclick="app.load('after-class')">晚上 9:30 下课</button>
+      <button onclick="app.load('late-night')">凌晨 2 点打游戏</button>
+      <button onclick="app.load('birthday')">小李生日提醒</button>
+      <button onclick="app.load('weekend')">周末 · 休息</button>
+      <button onclick="app.load('unknown')">到了陌生地方</button>
+    </div>
+  </div>
+</div>
+
+<script src="mock-data.js"></script>
+<script>
+// ====== Warm Map Renderer ======
+class MapRenderer{
+  constructor(c){this.c=c;this.x=c.getContext('2d');this.dpr=devicePixelRatio||1;this.m=[];this.p=[];this.cur=null;this.ph=0;this.raf=null;this.resize();addEventListener('resize',()=>this.resize())}
+  resize(){const r=this.c.parentElement.getBoundingClientRect();this.c.width=r.width*this.dpr;this.c.height=r.height*this.dpr;this.c.style.width=r.width+'px';this.c.style.height=r.height+'px';this.x.setTransform(this.dpr,0,0,this.dpr,0,0);this.w=r.width;this.h=r.height;this.draw()}
+  set(markers,path,cur){this.m=markers||[];this.p=path||[];this.cur=cur;if(this.raf)cancelAnimationFrame(this.raf);const t=()=>{this.ph+=.018;this.draw();this.raf=requestAnimationFrame(t)};t()}
+  draw(){
+    const{x:c,w,h}=this;
+    // warm parchment base
+    c.fillStyle='#e8e1d2';c.fillRect(0,0,w,h);
+    // subtle grid (hand-drawn feel)
+    c.strokeStyle='rgba(59,50,41,0.04)';c.lineWidth=0.5;
+    for(let i=0;i<w;i+=30){c.beginPath();c.moveTo(i,0);c.lineTo(i+(Math.random()*2-1),h);c.stroke()}
+    for(let i=0;i<h;i+=30){c.beginPath();c.moveTo(0,i);c.lineTo(w,i+(Math.random()*2-1));c.stroke()}
+    // roads
+    c.strokeStyle='rgba(59,50,41,0.07)';c.lineWidth=10;c.lineCap='round';c.lineJoin='round';
+    c.beginPath();c.moveTo(0,h*.5);c.lineTo(w,h*.5);c.stroke();
+    c.beginPath();c.moveTo(w*.4,0);c.lineTo(w*.4,h);c.stroke();
+    c.lineWidth=5;c.strokeStyle='rgba(59,50,41,0.04)';
+    c.beginPath();c.moveTo(w*.7,0);c.lineTo(w*.7,h);c.stroke();
+    c.beginPath();c.moveTo(0,h*.28);c.lineTo(w,h*.28);c.stroke();
+    c.beginPath();c.moveTo(0,h*.72);c.lineTo(w,h*.72);c.stroke();
+    c.lineWidth=1.5;c.setLineDash([3,4]);c.strokeStyle='rgba(59,50,41,0.05)';
+    c.beginPath();c.moveTo(w*.2,h*.28);c.lineTo(w*.2,h*.72);c.stroke();
+    c.beginPath();c.moveTo(w*.55,h*.28);c.lineTo(w*.55,h*.5);c.stroke();
+    c.setLineDash([]);
+    // buildings
+    const bs=[
+      {x:.08,y:.55,w:.12,h:.14,l:'5栋宿舍',cl:'rgba(122,158,126,0.12)'},
+      {x:.22,y:.56,w:.1,h:.12,l:'6栋宿舍',cl:'rgba(122,158,126,0.08)'},
+      {x:.55,y:.12,w:.18,h:.12,l:'教学楼B',cl:'rgba(107,141,181,0.12)'},
+      {x:.42,y:.08,w:.1,h:.16,l:'教学楼A',cl:'rgba(107,141,181,0.08)'},
+      {x:.42,y:.38,w:.14,h:.08,l:'食堂',cl:'rgba(196,115,91,0.1)'},
+      {x:.75,y:.36,w:.16,h:.1,l:'图书馆',cl:'rgba(139,110,138,0.1)'},
+      {x:.1,y:.3,w:.18,h:.12,l:'操场',cl:'rgba(196,154,60,0.08)'},
+      {x:.7,y:.68,w:.12,h:.06,l:'北门',cl:'rgba(59,50,41,0.04)'},
+    ];
+    bs.forEach(b=>{
+      const bx=b.x*w,by=b.y*h,bw=b.w*w,bh=b.h*h;
+      c.fillStyle=b.cl;c.beginPath();c.roundRect(bx,by,bw,bh,8);c.fill();
+      c.strokeStyle='rgba(59,50,41,0.06)';c.lineWidth=0.8;c.stroke();
+      c.fillStyle='rgba(59,50,41,0.25)';c.font='9px "Klee","ZCOOL XiaoWei","Noto Serif SC",serif';
+      c.textAlign='center';c.fillText(b.l,bx+bw/2,by+bh/2+3);
+    });
+    c.textAlign='left';
+    // travel path
+    if(this.p.length>1){
+      c.strokeStyle='rgba(107,141,181,0.45)';c.lineWidth=2.5;c.setLineDash([6,4]);c.lineDashOffset=-this.ph*25;
+      c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(this.p[0].x*w,this.p[0].y*h);
+      for(let i=1;i<this.p.length;i++)c.lineTo(this.p[i].x*w,this.p[i].y*h);c.stroke();c.setLineDash([]);
+    }
+    // markers
+    this.m.forEach(m=>!m.isCurrent&&this.pin(c,m,w,h));
+    // current location
+    if(this.cur)this.me(c,this.cur,w,h);
+  }
+  me(c,p,w,h){
+    const x=p.x*w,y=p.y*h,pu=Math.sin(this.ph*2);
+    // accuracy
+    c.fillStyle='rgba(122,158,126,0.08)';c.beginPath();c.arc(x,y,22+pu*4,0,Math.PI*2);c.fill();
+    c.strokeStyle='rgba(122,158,126,0.3)';c.lineWidth=1.5;c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.stroke();
+    c.fillStyle='#7a9e7e';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill();
+  }
+  pin(c,m,w,h){
+    const x=m.x*w,y=m.y*h;
+    const cols={home:'#7a9e7e',school:'#6b8db5',food:'#c4735b',poi:'#c49a3c',suggest:'#d4884a',unknown:'#c4735b',default:'#9e8e7a'};
+    const cl=cols[m.type]||cols.default;
+    c.fillStyle=cl;c.beginPath();c.arc(x,y-7,5.5,Math.PI,0);c.lineTo(x,y+2);c.closePath();c.fill();
+    c.fillStyle='rgba(255,255,255,0.4)';c.beginPath();c.arc(x,y-7,2,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(59,50,41,0.5)';c.font='10px "Klee","Noto Serif SC",serif';c.textAlign='center';
+    c.fillText(m.label,x,y-18);
+    if(m.type==='unknown'){c.fillStyle='#fff';c.font='bold 7px sans-serif';c.fillText('?',x,y-5)}
+    c.textAlign='left';
+  }
+}
+
+// ====== App ======
+const app={
+  map:null,cur:null,chatOpen:false,
+  init(){this.map=new MapRenderer(document.getElementById('map-canvas'));this.load('weekend')},
+  pg(p){document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('on',n.dataset.p===p));if(p==='map')this.map.resize()},
+  load(k){
+    const s=SCENES[k];if(!s)return;this.cur=k;this.dismissBubble();this.closeChat();
+    document.getElementById('map-loc-name').textContent=s.location;
+    document.getElementById('map-time').textContent=s.time;
+    document.getElementById('comp-label').textContent=s.companion.action;
+    this.map.set(s.map.markers,s.map.path,s.map.current);
+    this.renderEv(s.events);this.renderMem(s.inference);
+    if(s.bubble)setTimeout(()=>{if(this.cur===k)this.showBub(s.bubble)},1100);
+    document.getElementById('mk-menu').classList.add('hidden');this.pg('map');
+  },
+  renderEv(evs){
+    document.getElementById('ev-ct').textContent=evs.length;
+    document.getElementById('ev-ls').innerHTML=evs.map(e=>{
+      const cc=e.conf>=80?'c-h':e.conf>=50?'c-m':e.conf>0?'c-l':'c-u';
+      return`<div class="ev"><div class="ev-t">${e.time}</div><div class="ev-d" style="background:${e.dot}"></div><div class="ev-b"><div class="ev-tl">${e.title}</div>${e.sub?`<div class="ev-sub">${e.sub}</div>`:''}<span class="ev-tag ${e.tag}">${e.tagText}</span></div><div class="ev-c ${cc}">${e.conf>0?e.conf+'%':'?'}</div></div>`
+    }).join('')
+  },
+  renderMem(inf){
+    document.getElementById('pl-ct').textContent=MEMORY.places.length;
+    document.getElementById('pl-ls').innerHTML=MEMORY.places.map(p=>`<div class="plc"><div class="plc-ico">${p.icon}</div><div class="plc-info"><div class="plc-nm">${p.name}</div><div class="plc-dt">${p.detail}</div></div><div class="plc-vis">${p.visits}</div></div>`).join('');
+    document.getElementById('so-ls').innerHTML=MEMORY.social.map(s=>`<div class="soc"><div class="soc-av" style="background:${s.tag==='亲密'?'var(--plum-bg)':s.tag==='老师'?'var(--sky-bg)':'var(--parchment2)'}">${s.avatar}</div><div class="soc-info"><div class="soc-nm">${s.name}</div><div class="soc-dt">${s.detail}</div></div><span class="soc-tag" style="background:${s.tag==='亲密'?'var(--plum-bg)':s.tag==='老师'?'var(--sky-bg)':'var(--parchment2)'};color:${s.tag==='亲密'?'var(--plum)':s.tag==='老师'?'var(--sky)':'var(--ink3)'}">${s.tag}</span></div>`).join('');
+    document.getElementById('go-ls').innerHTML=MEMORY.goals.map(g=>`<div class="goal"><div class="goal-tl">${g.title}</div><div class="goal-dt">${g.detail}</div><div class="goal-bar-wrap"><div class="goal-bar" style="width:${g.progress*100}%;background:${g.color}"></div></div></div>`).join('');
+    document.getElementById('ha-ls').innerHTML=MEMORY.habits.map(h=>`<div class="hab"><div class="hab-txt">${h.text}</div><div class="hab-src">${h.src}</div></div>`).join('');
+    const cl=l=>({h:'c-h',m:'c-m',l:'c-l',u:'c-u'}[l]);
+    document.getElementById('in-ls').innerHTML=inf.dims.map(d=>`<div class="inf-r"><div class="inf-ico">${d.icon}</div><div class="inf-lb">${d.label}</div><div class="inf-val">${d.value}</div><div class="inf-c ${cl(d.level)}">${d.conf>0?d.conf+'%':'?'}</div></div>`).join('')+`<div class="inf-reason">${inf.reason}</div>`;
+  },
+  showBub(d){
+    this.curBub=d;document.getElementById('bub-txt').textContent=d.text;
+    document.getElementById('bub-reason').textContent=d.reason||'';
+    const r=document.getElementById('bub-replies');r.innerHTML='';
+    d.replies.forEach(rp=>{const b=document.createElement('button');b.className='rpl '+(rp.type||'');b.textContent=rp.text;b.onclick=()=>this.reply(rp.text);r.appendChild(b)});
+    document.getElementById('comp-bub').classList.remove('hidden');
+  },
+  dismissBubble(){document.getElementById('comp-bub').classList.add('hidden')},
+  reply(t){this.dismissBubble();this.chatOpen=true;document.getElementById('comp-chat').classList.remove('hidden');
+    const ms=document.getElementById('cc-msgs');ms.innerHTML='';
+    setTimeout(()=>{this.addM('u',t);setTimeout(()=>this.addM('c',this.resp(t)),500)},150)},
+  toggleChat(){if(this.chatOpen){this.closeChat()}else{this.dismissBubble();this.chatOpen=true;document.getElementById('comp-chat').classList.remove('hidden');
+    if(!document.getElementById('cc-msgs').children.length)this.addM('c','在呢~ 有什么事？')}},
+  closeChat(){this.chatOpen=false;document.getElementById('comp-chat').classList.add('hidden');document.getElementById('cc-msgs').innerHTML=''},
+  addM(r,t){const e=document.createElement('div');e.className='ccm '+(r==='c'?'c':'u');e.textContent=t;
+    const ms=document.getElementById('cc-msgs');ms.appendChild(e);ms.scrollTop=ms.scrollHeight},
+  sendChat(){const i=document.getElementById('cc-inp'),t=i.value.trim();if(!t)return;this.addM('u',t);i.value='';
+    setTimeout(()=>{const rs=['嗯嗯，记住了~','了解！','好的~','没问题！','知道了！'];this.addM('c',rs[Math.floor(Math.random()*rs.length)])},500+Math.random()*400)},
+  resp(t){const m={'知道了':'好嘞！到教室帮你安静下来~','不去了':'行，算法作业后天交，趁今天搞？','好 提醒我':'没问题，下课提醒你~','晚上出去吃':'北门新烤肉不错，走路6分钟~','去吃麻辣烫':'好嘞！北门右手边第二家~','直接回宿舍':'路上注意安全~','你说得对 睡了':'明早7:30叫你。晚安💤','再打一局':'……2:40必须来拉你。','对 差点忘了':'还好提醒了！看看相机配件？','帮我想想送啥':'相机背带或镜头盖？200以内~','告诉你':'好呀！这是哪呢？起个名字吧~','再躺会~':'哈哈享受周末~ 想动了叫我！','出去走走':'公园樱花开了🌸 带杯咖啡？','嗯 在赶作业':'安心写，明天交，时间够~','不舒服':'好好休息！设个吃药提醒？','别管~':'好好好~ 🤫','有啥推荐':'公园樱花🌸 · 万达新展 · 校园跑步？','还有别的吗':'食堂砂锅粉到10点，或者外卖？','只是路过':'了解，需要时叫我~','不想说':'没关系！随时可以~','明天再说':'行，明天中午再提醒你~'};return m[t]||'好的，记住了~'},
+  addPlace(){const n=prompt('给这个地点起个名字:');if(n)alert('已标记: '+n+'\n（Demo 模式）')}
+};
+document.addEventListener('DOMContentLoaded',()=>app.init());
+</script>
+</body>
+</html>

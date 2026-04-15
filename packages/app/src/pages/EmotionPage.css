@@ -1,0 +1,36 @@
+.emo-page { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.emo-header { display: flex; align-items: center; padding: 12px 16px; flex-shrink: 0; gap: 8px; }
+.emo-back { background: none; border: none; color: var(--sage); font-size: 14px; font-family: var(--font-body); }
+.emo-title { flex: 1; font-size: 16px; font-weight: 700; text-align: center; }
+.emo-add-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--sage-bg); border: 1.5px solid rgba(122,158,126,0.25); color: var(--sage); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.emo-desc { padding: 0 20px 8px; font-size: 11px; color: var(--ink3); line-height: 1.5; flex-shrink: 0; }
+
+.emo-filters { display: flex; gap: 5px; padding: 4px 16px 10px; flex-shrink: 0; overflow-x: auto; }
+.emo-filters::-webkit-scrollbar { display: none; }
+.emo-filter { padding: 4px 12px; border-radius: 14px; font-size: 11px; background: rgba(255,255,255,0.4); border: 1px solid rgba(59,50,41,0.06); color: var(--ink3); white-space: nowrap; font-family: var(--font-body); cursor: pointer; transition: all 0.15s; }
+.emo-filter.active { background: var(--sage-bg); border-color: rgba(122,158,126,0.3); color: var(--sage); font-weight: 600; }
+
+.emo-scroll { flex: 1; overflow-y: auto; padding: 0 16px 80px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Add form */
+.emo-add-form { padding: 12px; background: rgba(255,255,255,0.5); border-radius: 12px; border: 1.5px dashed rgba(122,158,126,0.25); margin-bottom: 4px; display: flex; flex-direction: column; gap: 8px; }
+.emo-add-types { display: flex; gap: 4px; flex-wrap: wrap; }
+.emo-type-btn { padding: 4px 10px; border-radius: 12px; font-size: 11px; background: rgba(255,255,255,0.4); border: 1px solid rgba(59,50,41,0.06); color: var(--ink3); cursor: pointer; font-family: var(--font-body); transition: all 0.15s; }
+.emo-type-btn.selected { background: var(--sage-bg); border-color: var(--sage); color: var(--sage); }
+.emo-input { padding: 7px 10px; border: 1px solid rgba(59,50,41,0.1); border-radius: 8px; background: rgba(255,255,255,0.5); font-size: 12px; color: var(--ink); font-family: var(--font-body); outline: none; }
+.emo-input:focus { border-color: var(--sage); }
+.emo-add-btns { display: flex; gap: 6px; }
+.e-btn { flex: 1; padding: 7px; border-radius: 8px; font-size: 11px; font-family: var(--font-body); border: 1.5px solid; cursor: pointer; text-align: center; }
+.e-btn.cancel { background: none; border-color: rgba(59,50,41,0.1); color: var(--ink3); }
+.e-btn.confirm { background: var(--sage); border-color: var(--sage); color: white; }
+
+/* Card */
+.emo-card { padding: 12px; background: rgba(255,255,255,0.45); border-radius: 12px; border: 1px solid rgba(59,50,41,0.04); }
+.emo-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.emo-card-icon { font-size: 16px; }
+.emo-card-type { font-size: 12px; font-weight: 600; flex: 1; }
+.emo-card-time { font-size: 10px; color: var(--ink3); }
+.emo-card-activity { font-size: 13px; color: var(--ink); line-height: 1.4; margin-bottom: 6px; }
+.emo-card-meta { display: flex; gap: 10px; font-size: 10px; color: var(--ink3); }
+
+.emo-empty { padding: 40px 20px; text-align: center; font-size: 13px; color: var(--ink3); line-height: 1.6; }

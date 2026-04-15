@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.DS_Store
+.superpowers/
+*.local
+.vite/
+packages/daemon/target/
+pnpm-lock.yaml

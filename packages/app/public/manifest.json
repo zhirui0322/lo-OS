@@ -1,0 +1,10 @@
+{
+  "name": "lo-OS",
+  "short_name": "lo-OS",
+  "description": "你的数字生活搭档",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "icons": []
+}

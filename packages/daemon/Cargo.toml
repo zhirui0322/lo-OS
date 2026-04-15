@@ -1,0 +1,16 @@
+[package]
+name = "lo-os-daemon"
+version = "0.1.0"
+edition = "2021"
+description = "lo-OS 本地守护进程 — 数据采集 + WebSocket 服务"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.24"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+libc = "0.2"

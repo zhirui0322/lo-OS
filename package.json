@@ -1,0 +1,11 @@
+{
+  "name": "lo-os",
+  "private": true,
+  "version": "0.1.0",
+  "description": "个人数字化生命感知与情感陪伴系统",
+  "scripts": {
+    "dev": "pnpm --filter @lo-os/app dev",
+    "build": "pnpm --filter @lo-os/app build",
+    "preview": "pnpm --filter @lo-os/app preview"
+  }
+}

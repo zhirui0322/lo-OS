@@ -1,0 +1,13 @@
+.scene-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.scene-overlay canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
